@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#1d4ed8">
+  <title>Rekap pembukuan DEKA Counter Cell</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+      width: 100%;
+      max-width: 100vw;
+      margin: 0;
+      padding: 0;
+    }
+    .tab-active { background-color: #1d4ed8; color: #ffffff; }
+    .tab-inactive { background-color: #ffffff; color: #475569; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen pb-16 overflow-x-hidden">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-blue-700 to-indigo-800 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div>
+        <h1 class="text-base sm:text-xl font-bold tracking-tight">Rekap pembukuan DEKA Counter Cell</h1>
+        <p class="text-[11px] text-blue-100 mt-0.5">1 Form, 2 Buku Terpisah &bull; Carry-Over Otomatis</p>
+      </div>
+      <button onclick="loadData()" class="bg-white/15 hover:bg-white/25 text-white text-xs font-medium px-3 py-2 rounded-lg transition">
+        Refresh
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-3 sm:px-4 py-4 space-y-4 w-full overflow-x-hidden">
+
+    <!-- Notifikasi Toast DI ATAS -->
+    <div id="toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl text-sm font-medium text-center transition-all"></div>
+
+    <!-- Dashboard Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white p-3.5 sm:p-4 rounded-2xl shadow-sm border border-slate-200">
+        <p class="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Modal Murni</p>
+        <p id="cardTotalModal" class="text-lg sm:text-2xl font-bold text-blue-700 mt-1">Rp 0</p>
+        <p class="text-[10px] text-slate-400 mt-0.5">Akumulasi 5 dompet</p>
+      </div>
+      <div class="bg-white p-3.5 sm:p-4 rounded-2xl shadow-sm border border-slate-200">
+        <p class="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Untung Hari Ini</p>
+        <p id="cardUntungHariIni" class="text-lg sm:text-2xl font-bold text-emerald-600 mt-1">Rp 0</p>
+        <p class="text-[10px] text-slate-400 mt-0.5">Bersih hari ini</p>
+      </div>
+      <div class="bg-white p-3.5 sm:p-4 rounded-2xl shadow-sm border border-slate-200">
+        <p class="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Keuntungan Kemarin</p>
+        <p id="cardUntungKemarin" class="text-lg sm:text-2xl font-bold text-emerald-700 mt-1">Rp 0</p>
+        <p class="text-[10px] text-slate-400 mt-0.5">Bersih transaksi kemarin</p>
+      </div>
+      <div class="bg-amber-50 p-3.5 sm:p-4 rounded-2xl shadow-sm border border-amber-200">
+        <p class="text-[10px] sm:text-xs font-semibold text-amber-700 uppercase tracking-wider">Piutang Kasbon Aktif</p>
+        <p id="cardTotalKasbon" class="text-lg sm:text-2xl font-bold text-amber-700 mt-1">Rp 0</p>
+        <p id="cardModalKasbon" class="text-[10px] text-amber-600 mt-0.5">Modal tertahan: Rp 0</p>
+      </div>
+    </section>
+
+    <!-- Rincian 5 Dompet Modal -->
+    <section class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+      <h2 class="text-sm font-bold text-slate-700 mb-3">Rincian Saldo 5 Dompet Modal</h2>
+      <div id="walletGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5"></div>
+    </section>
+
+    <!-- Navigasi Tab Utama (Ramah HP - Scroll Horizontal bila sempit) -->
+    <nav class="flex overflow-x-auto gap-2 pb-1 no-scrollbar">
+      <button onclick="switchTab('tab-input')" id="btn-tab-input" class="tab-active shrink-0 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-sm border border-slate-200 transition">Input Transaksi</button>
+      <button onclick="switchTab('tab-mutasi')" id="btn-tab-mutasi" class="tab-inactive shrink-0 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-sm border border-slate-200 transition">Mutasi Saldo</button>
+      <button onclick="switchTab('tab-kasbon')" id="btn-tab-kasbon" class="tab-inactive shrink-0 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-sm border border-slate-200 transition">Daftar Kasbon</button>
+      <button onclick="switchTab('tab-riwayat')" id="btn-tab-riwayat" class="tab-inactive shrink-0 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-sm border border-slate-200 transition">Riwayat 2 Buku</button>
+      <button onclick="switchTab('tab-kelola')" id="btn-tab-kelola" class="tab-inactive shrink-0 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-sm border border-slate-200 transition">Kelola Modal & Untung</button>
+      <button onclick="switchTab('tab-tutup')" id="btn-tab-tutup" class="tab-inactive shrink-0 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-sm border border-slate-200 transition">Tutup Buku</button>
+    </nav>
+
+    <!-- TAB 1: INPUT TRANSAKSI -->
+    <section id="tab-input" class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200">
+      <h2 class="text-base font-bold text-slate-800 mb-4">Form Transaksi Cepat (1 Form, 2 Buku)</h2>
+      <form id="formTransaksi" onsubmit="handleSaveTransaction(event)" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori Transaksi</label>
+            <select id="trxKategori" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+              <option value="Pulsa / Data">Pulsa / Data</option>
+              <option value="Token Listrik">Token Listrik</option>
+              <option value="Tagihan Listrik">Tagihan Listrik</option>
+              <option value="Transfer Bank">Transfer Bank</option>
+              <option value="Tarik Tunai">Tarik Tunai</option>
+              <option value="Top-Up E-Wallet">Top-Up E-Wallet</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nominal Modal Asli (Terpotong dari Sumber)</label>
+            <input type="number" id="trxModal" oninput="updatePreview()" required min="1" inputmode="numeric" placeholder="Contoh: 21850" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Pembulatan Modal (Opsional, masuk laci modal)</label>
+            <input type="number" id="trxPembulatan" oninput="updatePreview()" value="0" min="0" inputmode="numeric" placeholder="Contoh: 150" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Harga Jual / Total Diterima (Rp)</label>
+            <input type="number" id="trxJual" oninput="updatePreview()" required min="1" inputmode="numeric" placeholder="Contoh: 24000" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Biaya Potongan / MDR (Opsional)</label>
+            <input type="number" id="trxPotongan" oninput="updatePreview()" value="0" min="0" inputmode="numeric" placeholder="Contoh: 0" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Dompet Sumber (Saldo Berkurang)</label>
+            <select id="trxSumber" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Dompet Tujuan (Saldo Bertambah)</label>
+            <select id="trxTujuan" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none"></select>
+          </div>
+        </div>
+
+        <!-- Toggle Kasbon -->
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 space-y-3">
+          <label class="flex items-center gap-3 cursor-pointer">
+            <input type="checkbox" id="trxIsKasbon" onchange="toggleKasbonField()" class="w-5 h-5 rounded text-amber-600 focus:ring-amber-500">
+            <span class="text-xs sm:text-sm font-semibold text-amber-900">Tandai sebagai KASBON / HUTANG (Tunai belum bertambah)</span>
+          </label>
+          <div id="kasbonNameWrap" class="hidden">
+            <label class="block text-xs font-semibold text-amber-800 mb-1">Nama Pelanggan yang Kasbon *</label>
+            <input type="text" id="trxNamaKasbon" placeholder="Contoh: Mas Budi / Tetangga" class="w-full p-2.5 rounded-xl border border-amber-300 bg-white text-sm focus:ring-2 focus:ring-amber-500 outline-none">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan (Opsional)</label>
+          <input type="text" id="trxCatatan" placeholder="Keterangan nomor tujuan / bank" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-wrap justify-between gap-3 text-sm">
+          <div>
+            <span class="text-slate-500 block text-xs">Masuk ke Buku Modal:</span>
+            <strong id="prevModal" class="text-blue-700">Rp 0</strong>
+          </div>
+          <div>
+            <span class="text-slate-500 block text-xs">Masuk ke Buku Untung (Bersih):</span>
+            <strong id="prevUntung" class="text-emerald-600">Rp 0</strong>
+          </div>
+        </div>
+
+        <button type="submit" id="btnSimpanTrx" class="w-full bg-blue-700 hover:bg-blue-800 active:scale-[0.99] text-white font-bold py-3.5 rounded-xl shadow transition">
+          Simpan Transaksi
+        </button>
+      </form>
+    </section>
+
+    <!-- TAB 2: MUTASI SALDO ANTAR DOMPET -->
+    <section id="tab-mutasi" class="hidden bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200">
+      <h2 class="text-base font-bold text-slate-800 mb-1">Mutasi Saldo Antar Dompet</h2>
+      <p class="text-xs text-slate-500 mb-4">Pindahkan saldo antar dompet (contoh: Top up Dompet Dana dari Dompet Mandiri) tanpa mencampur keuntungan.</p>
+      <form id="formMutasi" onsubmit="handleTransferBalance(event)" class="space-y-4 max-w-lg">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Dompet Sumber (Berkurang)</label>
+            <select id="mutSumber" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Dompet Tujuan (Bertambah)</label>
+            <select id="mutTujuan" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nominal Mutasi (Rp)</label>
+            <input type="number" id="mutNominal" required min="1" inputmode="numeric" placeholder="500000" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Admin Bank (Sumber)</label>
+            <input type="number" id="mutAdmin" value="0" min="0" inputmode="numeric" placeholder="1000" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Potongan Tujuan</label>
+            <input type="number" id="mutPotonganTujuan" value="0" min="0" inputmode="numeric" placeholder="500" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan (Opsional)</label>
+          <input type="text" id="mutCatatan" placeholder="Contoh: Top up saldo Dana dari Mandiri" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+        </div>
+        <button type="submit" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-3.5 rounded-xl shadow transition">
+          Proses Mutasi Saldo
+        </button>
+      </form>
+    </section>
+
+    <!-- TAB 3: DAFTAR KASBON -->
+    <section id="tab-kasbon" class="hidden bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <h2 class="text-base font-bold text-slate-800">Daftar Kasbon / Piutang Pelanggan</h2>
+        <span class="text-xs text-slate-500">Klik "Sudah Dibayar" untuk menambah Dompet Tunai</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="bg-slate-100 text-slate-600 text-[11px] uppercase">
+              <th class="p-3 rounded-tl-xl">Tanggal</th>
+              <th class="p-3">Pelanggan</th>
+              <th class="p-3">Kategori / Sumber</th>
+              <th class="p-3 text-right">Modal</th>
+              <th class="p-3 text-right">Untung</th>
+              <th class="p-3 text-right">Total Tagihan</th>
+              <th class="p-3 text-center rounded-tr-xl">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tableKasbon" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: RIWAYAT 2 BUKU -->
+    <section id="tab-riwayat" class="hidden bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex gap-2">
+          <button onclick="switchSubTab('modal')" id="subBtnModal" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-700 text-white">Buku Modal</button>
+          <button onclick="switchSubTab('untung')" id="subBtnUntung" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-200 text-slate-700">Buku Untung</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="date" id="filterTanggal" onchange="loadData()" class="p-1.5 rounded-lg border border-slate-300 text-xs">
+          <button onclick="document.getElementById('filterTanggal').value=''; loadData();" class="text-xs text-blue-600 hover:underline">Semua</button>
+        </div>
+      </div>
+
+      <div id="wrapTableModal" class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="bg-blue-50 text-blue-900">
+              <th class="p-2.5">Waktu</th>
+              <th class="p-2.5">Jenis</th>
+              <th class="p-2.5">Dari &rarr; Ke</th>
+              <th class="p-2.5 text-right">Nominal Modal</th>
+              <th class="p-2.5">Catatan</th>
+              <th class="p-2.5 text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tableModal" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+
+      <div id="wrapTableUntung" class="hidden overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="bg-emerald-50 text-emerald-900">
+              <th class="p-2.5">Waktu</th>
+              <th class="p-2.5">Jenis</th>
+              <th class="p-2.5">Kategori</th>
+              <th class="p-2.5 text-right">Untung Bersih</th>
+              <th class="p-2.5">Catatan</th>
+            </tr>
+          </thead>
+          <tbody id="tableUntung" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 5: KELOLA MODAL & UNTUNG -->
+    <section id="tab-kelola" class="hidden bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200">
+      <h2 class="text-base font-bold text-slate-800 mb-4">Kelola Modal & Untung</h2>
+      <form onsubmit="handleManageCapital(event)" class="space-y-4 max-w-lg">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Aksi</label>
+          <select id="kelolaAksi" onchange="toggleKelolaFields()" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
+            <option value="TAMBAH_MODAL">Tambah Modal Awal / Top-up Modal</option>
+            <option value="TARIK_UNTUNG">Tarik Untung (Ambil Keuntungan Harian)</option>
+            <option value="GULUNG_UNTUNG">Gulung Untung ke Modal</option>
+          </select>
+        </div>
+        <div id="wrapKelolaDompet">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Target Dompet (untuk Tambah/Gulung)</label>
+          <select id="kelolaDompet" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm"></select>
+        </div>
+        <div id="wrapKelolaTujuanTarik" class="hidden">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Tujuan Penarikan Untung</label>
+          <select id="kelolaTujuanTarik" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
+            <option value="Dompet Pribadi">Dompet Pribadi</option>
+            <option value="Uang Makan / Harian">Uang Makan / Harian</option>
+            <option value="Lainnya">Lainnya</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nominal (Rp)</label>
+          <input type="number" id="kelolaNominal" required min="1" inputmode="numeric" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan</label>
+          <input type="text" id="kelolaCatatan" placeholder="Contoh: Pencairan untung harian ke pribadi" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
+        </div>
+        <button type="submit" class="w-full bg-indigo-700 hover:bg-indigo-800 text-white font-bold py-3.5 rounded-xl shadow transition">
+          Proses Aksi
+        </button>
+      </form>
+    </section>
+
+    <!-- TAB 6: TUTUP BUKU HARIAN -->
+    <section id="tab-tutup" class="hidden bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200">
+      <h2 class="text-base font-bold text-slate-800 mb-2">Tutup Buku & Rekonsiliasi Harian</h2>
+      <p class="text-xs text-slate-500 mb-4">Saldo tidak direset ke 0 (carry-over). Bandingkan total modal sistem dengan uang fisik/saldo asli Anda.</p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+        <div class="bg-blue-50 p-4 rounded-xl border border-blue-100">
+          <p class="text-xs text-blue-700 font-semibold">Total Modal di Sistem</p>
+          <p id="tutupModalSistem" class="text-xl font-bold text-blue-900 mt-1">Rp 0</p>
+        </div>
+        <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-100">
+          <p class="text-xs text-emerald-700 font-semibold">Untung Perlu Dipisahkan dari Laci</p>
+          <p id="tutupUntungHariIni" class="text-xl font-bold text-emerald-900 mt-1">Rp 0</p>
+        </div>
+      </div>
+
+      <form onsubmit="handleDailyClosing(event)" class="space-y-4 max-w-lg">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Total Modal Asli / Fisik (Rp)</label>
+          <input type="number" id="tutupModalAsli" oninput="calcClosingDiff()" required min="0" inputmode="numeric" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
+        </div>
+        <div class="text-sm font-semibold">
+          Selisih Modal: <span id="tutupSelisih" class="text-slate-700">Rp 0</span>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan Rekonsiliasi</label>
+          <input type="text" id="tutupCatatan" placeholder="Contoh: Saldo cocok, kasbon dicatat" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
+        </div>
+        <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3.5 rounded-xl shadow transition">
+          Simpan Laporan Tutup Buku
+        </button>
+      </form>
+    </section>
+
+  </main>
+
+  <script>
+    // TEMPEL URL WEB APP APPS SCRIPT ANDA (yang berakhiran /exec) DI BAWAH INI:
+    const API_URL = 'https://script.google.com/macros/s/GANTI_DENGAN_ID_DEPLOYMENT_ANDA/exec';
+
+    let globalData = null;
+
+    function fmtRp(num) {
+      return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    }
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md px-4 py-3 rounded-xl shadow-2xl text-sm font-medium text-center transition-all text-white ${isError ? 'bg-red-600' : 'bg-emerald-700'}`;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 4000);
+    }
+
+    function switchTab(tabId) {
+      ['tab-input', 'tab-mutasi', 'tab-kasbon', 'tab-riwayat', 'tab-kelola', 'tab-tutup'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+        const btn = document.getElementById('btn-' + id);
+        btn.classList.remove('tab-active');
+        btn.classList.add('tab-inactive');
+      });
+      document.getElementById(tabId).classList.remove('hidden');
+      const activeBtn = document.getElementById('btn-' + tabId);
+      activeBtn.classList.remove('tab-inactive');
+      activeBtn.classList.add('tab-active');
+    }
+
+    function switchSubTab(type) {
+      const isModal = type === 'modal';
+      document.getElementById('wrapTableModal').classList.toggle('hidden', !isModal);
+      document.getElementById('wrapTableUntung').classList.toggle('hidden', isModal);
+      document.getElementById('subBtnModal').className = isModal ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-700 text-white' : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-200 text-slate-700';
+      document.getElementById('subBtnUntung').className = !isModal ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white' : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-200 text-slate-700';
+    }
+
+    function toggleKasbonField() {
+      const checked = document.getElementById('trxIsKasbon').checked;
+      document.getElementById('kasbonNameWrap').classList.toggle('hidden', !checked);
+      document.getElementById('trxTujuan').disabled = checked;
+    }
+
+    function updatePreview() {
+      const modal = Number(document.getElementById('trxModal').value) || 0;
+      const pembulatan = Number(document.getElementById('trxPembulatan').value) || 0;
+      const jual = Number(document.getElementById('trxJual').value) || 0;
+      const pot = Number(document.getElementById('trxPotongan').value) || 0;
+      const modalDibulatkan = modal + pembulatan;
+      document.getElementById('prevModal').textContent = fmtRp(modalDibulatkan) + (pembulatan > 0 ? ` (Asli ${fmtRp(modal)} + ${fmtRp(pembulatan)})` : '');
+      document.getElementById('prevUntung').textContent = fmtRp((jual - modalDibulatkan) - pot);
+    }
+
+    function toggleKelolaFields() {
+      const aksi = document.getElementById('kelolaAksi').value;
+      const isTarik = aksi === 'TARIK_UNTUNG';
+      document.getElementById('wrapKelolaDompet').classList.toggle('hidden', isTarik);
+      document.getElementById('wrapKelolaTujuanTarik').classList.toggle('hidden', !isTarik);
+    }
+
+    function calcClosingDiff() {
+      if (!globalData) return;
+      const sistem = globalData.summary.totalModalMurni;
+      const asli = Number(document.getElementById('tutupModalAsli').value) || 0;
+      const diff = asli - sistem;
+      const el = document.getElementById('tutupSelisih');
+      el.textContent = fmtRp(diff);
+      el.className = diff === 0 ? 'text-emerald-600 font-bold' : 'text-red-600 font-bold';
+    }
+
+    function loadData() {
+      const filterDate = document.getElementById('filterTanggal').value || '';
+      const url = `${API_URL}?action=getDashboardData&filterDate=${encodeURIComponent(filterDate)}`;
+      fetch(url)
+        .then(res => res.json())
+        .then(renderDashboard)
+        .catch(err => showToast('Gagal memuat data: ' + err.message, true));
+    }
+
+    function callApiPost(action, payload, onSuccess) {
+      fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: action, payload: payload })
+      })
+        .then(res => res.json())
+        .then(res => {
+          if (res.status === 'error') {
+            showToast(res.message, true);
+          } else {
+            onSuccess(res);
+          }
+        })
+        .catch(err => showToast('Error koneksi: ' + err.message, true));
+    }
+
+    function renderDashboard(data) {
+      globalData = data;
+      document.getElementById('cardTotalModal').textContent = fmtRp(data.summary.totalModalMurni);
+      document.getElementById('cardUntungHariIni').textContent = fmtRp(data.summary.untungHariIni);
+      document.getElementById('cardUntungKemarin').textContent = fmtRp(data.summary.untungKemarin);
+      document.getElementById('cardTotalKasbon').textContent = fmtRp(data.summary.totalKasbonAktif);
+      document.getElementById('cardModalKasbon').textContent = 'Modal tertahan: ' + fmtRp(data.summary.totalModalDiKasbon);
+
+      document.getElementById('tutupModalSistem').textContent = fmtRp(data.summary.totalModalMurni);
+      document.getElementById('tutupUntungHariIni').textContent = fmtRp(data.summary.untungHariIni);
+
+      // Render Wallets
+      const wGrid = document.getElementById('walletGrid');
+      wGrid.innerHTML = '';
+      const selSumber = document.getElementById('trxSumber');
+      const selTujuan = document.getElementById('trxTujuan');
+      const selKelola = document.getElementById('kelolaDompet');
+      const selMutSumber = document.getElementById('mutSumber');
+      const selMutTujuan = document.getElementById('mutTujuan');
+      const prevSumber = selSumber.value;
+      const prevTujuan = selTujuan.value;
+      const prevMutSumber = selMutSumber.value;
+      const prevMutTujuan = selMutTujuan.value;
+      selSumber.innerHTML = ''; selTujuan.innerHTML = ''; selKelola.innerHTML = '';
+      selMutSumber.innerHTML = ''; selMutTujuan.innerHTML = '';
+
+      data.wallets.forEach(w => {
+        wGrid.innerHTML += `
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 sm:p-3">
+            <p class="text-[10px] sm:text-[11px] font-semibold text-slate-500 truncate">${w.nama}</p>
+            <p class="text-xs sm:text-sm font-bold text-slate-800 mt-1">${fmtRp(w.saldoSaatIni)}</p>
+          </div>`;
+        selSumber.add(new Option(w.nama, w.nama));
+        selTujuan.add(new Option(w.nama, w.nama));
+        selKelola.add(new Option(w.nama, w.nama));
+        selMutSumber.add(new Option(w.nama, w.nama));
+        selMutTujuan.add(new Option(w.nama, w.nama));
+      });
+      if (prevSumber) selSumber.value = prevSumber;
+      if (prevTujuan) selTujuan.value = prevTujuan;
+      if (prevMutSumber) selMutSumber.value = prevMutSumber;
+      if (prevMutTujuan) selMutTujuan.value = prevMutTujuan;
+
+      // Render Daftar Kasbon
+      const tbKasbon = document.getElementById('tableKasbon');
+      tbKasbon.innerHTML = '';
+      if (!data.listKasbon || data.listKasbon.length === 0) {
+        tbKasbon.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-slate-400">Belum ada data kasbon.</td></tr>';
+      } else {
+        data.listKasbon.forEach(k => {
+          const isLunas = k.status === 'LUNAS';
+          tbKasbon.innerHTML += `
+            <tr class="${isLunas ? 'bg-slate-50 opacity-70' : 'hover:bg-amber-50/40'}">
+              <td class="p-3 text-xs whitespace-nowrap">${k.tanggal.substring(0, 16)}</td>
+              <td class="p-3 font-semibold">${k.namaPelanggan}<div class="text-[11px] font-normal text-slate-400">${k.catatan}</div></td>
+              <td class="p-3 text-xs">${k.kategori}<div class="text-slate-400">${k.dompetSumber}</div></td>
+              <td class="p-3 text-right">${fmtRp(k.nominalModal)}</td>
+              <td class="p-3 text-right text-emerald-600">${fmtRp(k.untungBersih)}</td>
+              <td class="p-3 text-right font-bold">${fmtRp(k.totalTagihan)}</td>
+              <td class="p-3 text-center">
+                ${isLunas
+                  ? '<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold">LUNAS</span>'
+                  : `<button onclick="handlePayKasbon('${k.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">Sudah Dibayar</button>`
+                }
+              </td>
+            </tr>`;
+        });
+      }
+
+      // Render Buku Modal
+      const tbModal = document.getElementById('tableModal');
+      tbModal.innerHTML = '';
+      data.riwayatModal.forEach(r => {
+        tbModal.innerHTML += `
+          <tr>
+            <td class="p-2.5 whitespace-nowrap">${r.tanggal.substring(0, 16)}</td>
+            <td class="p-2.5 font-medium">${r.jenis}</td>
+            <td class="p-2.5">${r.sumber} &rarr; ${r.tujuan}</td>
+            <td class="p-2.5 text-right font-semibold text-blue-700">${fmtRp(r.nominal)}</td>
+            <td class="p-2.5 text-slate-500">${r.catatan}</td>
+            <td class="p-2.5 text-center">
+              <button onclick="handleVoidTransaction('${r.id}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-semibold border border-red-200 transition">Void</button>
+            </td>
+          </tr>`;
+      });
+
+      // Render Buku Untung
+      const tbUntung = document.getElementById('tableUntung');
+      tbUntung.innerHTML = '';
+      data.riwayatUntung.forEach(r => {
+        tbUntung.innerHTML += `
+          <tr>
+            <td class="p-2.5 whitespace-nowrap">${r.tanggal.substring(0, 16)}</td>
+            <td class="p-2.5 font-medium">${r.jenis}</td>
+            <td class="p-2.5">${r.kategori}</td>
+            <td class="p-2.5 text-right font-semibold ${r.untungBersih < 0 ? 'text-red-600' : 'text-emerald-600'}">${fmtRp(r.untungBersih)}</td>
+            <td class="p-2.5 text-slate-500">${r.catatan}</td>
+          </tr>`;
+      });
+    }
+
+    function handleSaveTransaction(e) {
+      e.preventDefault();
+      const payload = {
+        kategori: document.getElementById('trxKategori').value,
+        dompetSumber: document.getElementById('trxSumber').value,
+        dompetTujuan: document.getElementById('trxTujuan').value,
+        nominalModal: document.getElementById('trxModal').value,
+        pembulatanModal: document.getElementById('trxPembulatan').value,
+        hargaJual: document.getElementById('trxJual').value,
+        biayaPotongan: document.getElementById('trxPotongan').value,
+        isKasbon: document.getElementById('trxIsKasbon').checked,
+        namaKasbon: document.getElementById('trxNamaKasbon').value,
+        catatan: document.getElementById('trxCatatan').value
+      };
+      callApiPost('saveTransaction', payload, res => {
+        showToast(res.message);
+        document.getElementById('formTransaksi').reset();
+        toggleKasbonField();
+        updatePreview();
+        loadData();
+      });
+    }
+
+    function handlePayKasbon(idKasbon) {
+      callApiPost('payOffKasbon', idKasbon, res => {
+        showToast(res.message);
+        loadData();
+      });
+    }
+
+    function handleManageCapital(e) {
+      e.preventDefault();
+      const payload = {
+        actionType: document.getElementById('kelolaAksi').value,
+        dompet: document.getElementById('kelolaDompet').value,
+        tujuanTarik: document.getElementById('kelolaTujuanTarik').value,
+        nominal: document.getElementById('kelolaNominal').value,
+        catatan: document.getElementById('kelolaCatatan').value
+      };
+      callApiPost('manageCapitalAndProfit', payload, res => {
+        showToast(res.message);
+        document.getElementById('kelolaNominal').value = '';
+        document.getElementById('kelolaCatatan').value = '';
+        loadData();
+      });
+    }
+
+    function handleDailyClosing(e) {
+      e.preventDefault();
+      const payload = {
+        totalModalAsli: document.getElementById('tutupModalAsli').value,
+        catatan: document.getElementById('tutupCatatan').value
+      };
+      callApiPost('saveDailyClosing', payload, res => {
+        showToast(res.message);
+        document.getElementById('tutupCatatan').value = '';
+        loadData();
+      });
+    }
+
+    function handleTransferBalance(e) {
+      e.preventDefault();
+      const payload = {
+        dompetSumber: document.getElementById('mutSumber').value,
+        dompetTujuan: document.getElementById('mutTujuan').value,
+        nominal: document.getElementById('mutNominal').value,
+        biayaAdmin: document.getElementById('mutAdmin').value,
+        biayaPotonganTujuan: document.getElementById('mutPotonganTujuan').value,
+        catatan: document.getElementById('mutCatatan').value
+      };
+      callApiPost('transferBalance', payload, res => {
+        showToast(res.message);
+        document.getElementById('formMutasi').reset();
+        loadData();
+      });
+    }
+
+    function handleVoidTransaction(idTransaksi) {
+      if (!confirm('Batalkan (VOID) transaksi ini? Saldo dompet akan otomatis dikembalikan ke posisi semula.')) return;
+      callApiPost('voidTransaction', idTransaksi, res => {
+        showToast(res.message);
+        loadData();
+      });
+    }
+
+    window.onload = loadData;
+  </script>
+</body>
+</html>
