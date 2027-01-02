@@ -105,19 +105,19 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Nominal Modal Asli (Terpotong dari Sumber)</label>
-            <input type="number" id="trxModal" oninput="updatePreview()" required min="1" inputmode="numeric" placeholder="Contoh: 21850" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+            <input type="text" id="trxModal" oninput="formatMoneyInput(this); updatePreview()" required inputmode="numeric" placeholder="Contoh: 21850" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Pembulatan Modal (Opsional, masuk laci modal)</label>
-            <input type="number" id="trxPembulatan" oninput="updatePreview()" value="0" min="0" inputmode="numeric" placeholder="Contoh: 150" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+            <input type="text" id="trxPembulatan" oninput="formatMoneyInput(this); updatePreview()" value="0" inputmode="numeric" placeholder="Contoh: 150" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Harga Jual / Total Diterima (Rp)</label>
-            <input type="number" id="trxJual" oninput="updatePreview()" required min="1" inputmode="numeric" placeholder="Contoh: 24000" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+            <input type="text" id="trxJual" oninput="formatMoneyInput(this); updatePreview()" required inputmode="numeric" placeholder="Contoh: 24000" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Biaya Potongan / MDR (Opsional)</label>
-            <input type="number" id="trxPotongan" oninput="updatePreview()" value="0" min="0" inputmode="numeric" placeholder="Contoh: 0" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+            <input type="text" id="trxPotongan" oninput="formatMoneyInput(this); updatePreview()" value="0" inputmode="numeric" placeholder="Contoh: 0" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Dompet Sumber (Saldo Berkurang)</label>
@@ -181,15 +181,15 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Nominal Mutasi (Rp)</label>
-            <input type="number" id="mutNominal" required min="1" inputmode="numeric" placeholder="500000" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+            <input type="text" id="mutNominal" oninput="formatMoneyInput(this)" required inputmode="numeric" placeholder="500000" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Admin Bank (Sumber)</label>
-            <input type="number" id="mutAdmin" value="0" min="0" inputmode="numeric" placeholder="1000" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+            <input type="text" id="mutAdmin" oninput="formatMoneyInput(this)" value="0" inputmode="numeric" placeholder="1000" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Potongan Tujuan</label>
-            <input type="number" id="mutPotonganTujuan" value="0" min="0" inputmode="numeric" placeholder="500" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+            <input type="text" id="mutPotonganTujuan" oninput="formatMoneyInput(this)" value="0" inputmode="numeric" placeholder="500" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
           </div>
         </div>
         <div>
@@ -234,9 +234,15 @@
           <button onclick="switchSubTab('untung')" id="subBtnUntung" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-200 text-slate-700">Buku Untung</button>
         </div>
         <div class="flex items-center gap-2">
-          <input type="date" id="filterTanggal" onchange="loadData()" class="p-1.5 rounded-lg border border-slate-300 text-xs">
-          <button onclick="document.getElementById('filterTanggal').value=''; loadData();" class="text-xs text-blue-600 hover:underline">Semua</button>
+          <input type="date" id="filterTanggal" onchange="pilihTanggalRiwayat(this.value)" class="p-1.5 rounded-lg border border-slate-300 text-xs">
+          <button onclick="document.getElementById('filterTanggal').value=''; pilihTanggalRiwayat(selectedHistoryDate);" class="text-xs text-blue-600 hover:underline">Tanggal terbaru</button>
         </div>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2"><p class="text-xs font-bold text-slate-700">Pilih tanggal transaksi</p><span id="jumlahTanggal" class="text-[11px] text-slate-500"></span></div>
+        <div id="daftarTanggal" class="flex flex-wrap gap-2"><span class="text-xs text-slate-400">Memuat tanggal...</span></div>
+        <p id="labelTanggalAktif" class="text-xs text-blue-700 font-semibold"></p>
       </div>
 
       <div id="wrapTableModal" class="overflow-x-auto">
@@ -297,7 +303,7 @@
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Nominal (Rp)</label>
-          <input type="number" id="kelolaNominal" required min="1" inputmode="numeric" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
+          <input type="text" id="kelolaNominal" oninput="formatMoneyInput(this)" required inputmode="numeric" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan</label>
@@ -325,21 +331,20 @@
         </div>
       </div>
 
-      <form onsubmit="handleDailyClosing(event)" class="space-y-4 max-w-lg">
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Total Modal Asli / Fisik (Rp)</label>
-          <input type="number" id="tutupModalAsli" oninput="calcClosingDiff()" required min="0" inputmode="numeric" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
-        </div>
-        <div class="text-sm font-semibold">
-          Selisih Modal: <span id="tutupSelisih" class="text-slate-700">Rp 0</span>
+      <form onsubmit="handleDailyClosing(event)" class="space-y-4">
+        <p class="text-sm font-bold text-slate-700">Pemeriksaan saldo masing-masing dompet</p>
+        <div id="tutupWalletInputs" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        <div class="rounded-xl border border-slate-200 p-3 space-y-2">
+          <div class="flex justify-between text-sm"><span>Total saldo sistem</span><strong id="tutupTotalSistem">Rp 0</strong></div>
+          <div class="flex justify-between text-sm"><span>Total saldo asli</span><strong id="tutupTotalAsli">Rp 0</strong></div>
+          <div class="border-t border-slate-200 pt-2 flex justify-between text-sm"><span class="font-bold">Selisih total (Asli − Sistem)</span><strong id="tutupSelisih">Rp 0</strong></div>
+          <p id="tutupKeteranganSelisih" class="text-xs text-slate-500">Isi saldo asli kelima dompet untuk menghitung selisih.</p>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan Rekonsiliasi</label>
-          <input type="text" id="tutupCatatan" placeholder="Contoh: Saldo cocok, kasbon dicatat" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
+          <input type="text" id="tutupCatatan" placeholder="Contoh: Saldo cocok, selisih dari transaksi tunai" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
         </div>
-        <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3.5 rounded-xl shadow transition">
-          Simpan Laporan Tutup Buku
-        </button>
+        <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3.5 rounded-xl shadow transition">Simpan Laporan Tutup Buku</button>
       </form>
     </section>
 
@@ -351,9 +356,18 @@
 
     let globalData = null;
 
-    function fmtRp(num) {
-      return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    function fmtRp(num) { return 'Rp ' + Number(num || 0).toLocaleString('id-ID'); }
+    function parseMoney(value) { return Number(String(value ?? '').replace(/[^0-9-]/g, '')) || 0; }
+    function formatMoneyInput(el) {
+      const digits = String(el.value || '').replace(/[^0-9]/g, '');
+      el.value = digits ? Number(digits).toLocaleString('id-ID') : '';
     }
+    function moneyValue(id) { return parseMoney(document.getElementById(id).value); }
+    function dateLabel(key) {
+      if (!key) return 'Tanggal tidak diketahui';
+      return new Date(key + 'T12:00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
+    }
+    let selectedHistoryDate = '';
 
     function showToast(msg, isError = false) {
       const el = document.getElementById('toast');
@@ -391,10 +405,10 @@
     }
 
     function updatePreview() {
-      const modal = Number(document.getElementById('trxModal').value) || 0;
-      const pembulatan = Number(document.getElementById('trxPembulatan').value) || 0;
-      const jual = Number(document.getElementById('trxJual').value) || 0;
-      const pot = Number(document.getElementById('trxPotongan').value) || 0;
+      const modal = moneyValue('trxModal');
+      const pembulatan = moneyValue('trxPembulatan');
+      const jual = moneyValue('trxJual');
+      const pot = moneyValue('trxPotongan');
       const modalDibulatkan = modal + pembulatan;
       document.getElementById('prevModal').textContent = fmtRp(modalDibulatkan) + (pembulatan > 0 ? ` (Asli ${fmtRp(modal)} + ${fmtRp(pembulatan)})` : '');
       document.getElementById('prevUntung').textContent = fmtRp((jual - modalDibulatkan) - pot);
@@ -409,13 +423,38 @@
 
     function calcClosingDiff() {
       if (!globalData) return;
-      const sistem = globalData.summary.totalModalMurni;
-      const asli = Number(document.getElementById('tutupModalAsli').value) || 0;
-      const diff = asli - sistem;
-      const el = document.getElementById('tutupSelisih');
-      el.textContent = fmtRp(diff);
-      el.className = diff === 0 ? 'text-emerald-600 font-bold' : 'text-red-600 font-bold';
+      const inputs = [...document.querySelectorAll('.tutup-saldo-asli')];
+      const totalAsli = inputs.reduce((s,el)=>s+parseMoney(el.value),0);
+      const totalSistem = globalData.wallets.reduce((s,w)=>s+Number(w.saldoSaatIni||0),0);
+      const diff = totalAsli-totalSistem;
+      inputs.forEach(el=>{ const d=parseMoney(el.value)-(Number(el.dataset.sistem)||0); const out=el.parentElement.querySelector('.wallet-diff'); out.textContent='Selisih dompet: '+(el.value.trim()?(d>0?'+':d<0?'−':'')+fmtRp(Math.abs(d)):'belum diisi'); out.className='block text-[11px] mt-2 wallet-diff '+(d>0?'text-blue-700':d<0?'text-red-600':'text-slate-500'); });
+      document.getElementById('tutupTotalSistem').textContent=fmtRp(totalSistem);
+      document.getElementById('tutupTotalAsli').textContent=fmtRp(totalAsli);
+      const el=document.getElementById('tutupSelisih');
+      el.textContent=(diff>0?'+':diff<0?'−':'')+fmtRp(Math.abs(diff));
+      el.className=diff===0?'text-emerald-600 font-bold':diff>0?'text-blue-700 font-bold':'text-red-600 font-bold';
+      document.getElementById('tutupKeteranganSelisih').textContent=diff>0?'Lebih: selisih positif akan otomatis ditambahkan ke Dompet Dana.':diff<0?'Kurang: selisih negatif dicatat sebagai kekurangan, saldo dompet tidak diubah.':'Saldo asli dan sistem sama.';
     }
+
+    function renderHistoryByDate(data) {
+      const rows=[...(data.riwayatModal||[]).map(r=>({...r,_book:'modal'})),...(data.riwayatUntung||[]).map(r=>({...r,_book:'untung'}))];
+      const dates=[...new Set(rows.map(r=>(r.tanggal||'').substring(0,10)).filter(Boolean))].sort().reverse();
+      const wrap=document.getElementById('daftarTanggal');
+      if(!selectedHistoryDate && dates.length) selectedHistoryDate=dates[0];
+      if(selectedHistoryDate && !dates.includes(selectedHistoryDate)) selectedHistoryDate=dates[0]||'';
+      wrap.innerHTML=dates.length?dates.map(d=>`<button onclick="pilihTanggalRiwayat('${d}')" class="px-3 py-2 rounded-lg text-xs font-semibold border ${selectedHistoryDate===d?'bg-blue-700 text-white border-blue-700':'bg-white text-slate-700 border-slate-200'}">${dateLabel(d)}</button>`).join(''):'<span class="text-xs text-slate-400">Belum ada riwayat transaksi.</span>';
+      document.getElementById('jumlahTanggal').textContent=dates.length+' hari';
+      document.getElementById('labelTanggalAktif').textContent=selectedHistoryDate?'Menampilkan riwayat '+dateLabel(selectedHistoryDate):'';
+      const modal=(data.riwayatModal||[]).filter(r=>(r.tanggal||'').substring(0,10)===selectedHistoryDate);
+      const untung=(data.riwayatUntung||[]).filter(r=>(r.tanggal||'').substring(0,10)===selectedHistoryDate);
+      const tbM=document.getElementById('tableModal'); tbM.innerHTML='';
+      if(!modal.length) tbM.innerHTML='<tr><td colspan="6" class="p-4 text-center text-slate-400">Tidak ada transaksi modal pada tanggal ini.</td></tr>';
+      modal.forEach(r=>tbM.innerHTML+=`<tr><td class="p-2.5 whitespace-nowrap">${r.tanggal.substring(0,16)}</td><td class="p-2.5 font-medium">${r.jenis}</td><td class="p-2.5">${r.sumber} &rarr; ${r.tujuan}</td><td class="p-2.5 text-right font-semibold text-blue-700">${fmtRp(r.nominal)}</td><td class="p-2.5 text-slate-500">${r.catatan}</td><td class="p-2.5 text-center"><button onclick="handleVoidTransaction('${r.id}')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 text-[11px] font-semibold border border-red-200">Void</button></td></tr>`);
+      const tbU=document.getElementById('tableUntung'); tbU.innerHTML='';
+      if(!untung.length) tbU.innerHTML='<tr><td colspan="5" class="p-4 text-center text-slate-400">Tidak ada transaksi untung pada tanggal ini.</td></tr>';
+      untung.forEach(r=>tbU.innerHTML+=`<tr><td class="p-2.5 whitespace-nowrap">${r.tanggal.substring(0,16)}</td><td class="p-2.5 font-medium">${r.jenis}</td><td class="p-2.5">${r.kategori}</td><td class="p-2.5 text-right font-semibold ${r.untungBersih<0?'text-red-600':'text-emerald-600'}">${fmtRp(r.untungBersih)}</td><td class="p-2.5 text-slate-500">${r.catatan}</td></tr>`);
+    }
+    function pilihTanggalRiwayat(date) { if(!globalData) return; selectedHistoryDate=date || selectedHistoryDate; renderHistoryByDate(globalData); }
 
     function loadData() {
       const filterDate = document.getElementById('filterTanggal').value || '';
@@ -512,36 +551,12 @@
         });
       }
 
-      // Render Buku Modal
-      const tbModal = document.getElementById('tableModal');
-      tbModal.innerHTML = '';
-      data.riwayatModal.forEach(r => {
-        tbModal.innerHTML += `
-          <tr>
-            <td class="p-2.5 whitespace-nowrap">${r.tanggal.substring(0, 16)}</td>
-            <td class="p-2.5 font-medium">${r.jenis}</td>
-            <td class="p-2.5">${r.sumber} &rarr; ${r.tujuan}</td>
-            <td class="p-2.5 text-right font-semibold text-blue-700">${fmtRp(r.nominal)}</td>
-            <td class="p-2.5 text-slate-500">${r.catatan}</td>
-            <td class="p-2.5 text-center">
-              <button onclick="handleVoidTransaction('${r.id}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-semibold border border-red-200 transition">Void</button>
-            </td>
-          </tr>`;
-      });
-
-      // Render Buku Untung
-      const tbUntung = document.getElementById('tableUntung');
-      tbUntung.innerHTML = '';
-      data.riwayatUntung.forEach(r => {
-        tbUntung.innerHTML += `
-          <tr>
-            <td class="p-2.5 whitespace-nowrap">${r.tanggal.substring(0, 16)}</td>
-            <td class="p-2.5 font-medium">${r.jenis}</td>
-            <td class="p-2.5">${r.kategori}</td>
-            <td class="p-2.5 text-right font-semibold ${r.untungBersih < 0 ? 'text-red-600' : 'text-emerald-600'}">${fmtRp(r.untungBersih)}</td>
-            <td class="p-2.5 text-slate-500">${r.catatan}</td>
-          </tr>`;
-      });
+      // Render riwayat dikelompokkan per tanggal.
+      renderHistoryByDate(data);
+      // Form tutup buku: satu input saldo asli untuk setiap dompet.
+      const closeWrap=document.getElementById('tutupWalletInputs');
+      closeWrap.innerHTML=data.wallets.map((w,i)=>`<label class="block rounded-xl border border-slate-200 p-3"><span class="block text-xs font-bold text-slate-700 mb-1">${w.nama}</span><span class="block text-[11px] text-slate-500 mb-2">Saldo sistem: ${fmtRp(w.saldoSaatIni)}</span><input type="text" inputmode="numeric" data-wallet="${w.nama}" data-sistem="${Number(w.saldoSaatIni)||0}" class="tutup-saldo-asli w-full p-2.5 rounded-lg border border-slate-300 text-sm" placeholder="Masukkan saldo asli" oninput="formatMoneyInput(this); calcClosingDiff()"><span class="block text-[11px] mt-2 text-slate-500 wallet-diff">Selisih dompet: belum dihitung</span></label>`).join('');
+      calcClosingDiff();
     }
 
     function handleSaveTransaction(e) {
@@ -550,10 +565,10 @@
         kategori: document.getElementById('trxKategori').value,
         dompetSumber: document.getElementById('trxSumber').value,
         dompetTujuan: document.getElementById('trxTujuan').value,
-        nominalModal: document.getElementById('trxModal').value,
-        pembulatanModal: document.getElementById('trxPembulatan').value,
-        hargaJual: document.getElementById('trxJual').value,
-        biayaPotongan: document.getElementById('trxPotongan').value,
+        nominalModal: moneyValue('trxModal'),
+        pembulatanModal: moneyValue('trxPembulatan'),
+        hargaJual: moneyValue('trxJual'),
+        biayaPotongan: moneyValue('trxPotongan'),
         isKasbon: document.getElementById('trxIsKasbon').checked,
         namaKasbon: document.getElementById('trxNamaKasbon').value,
         catatan: document.getElementById('trxCatatan').value
@@ -580,12 +595,12 @@
         actionType: document.getElementById('kelolaAksi').value,
         dompet: document.getElementById('kelolaDompet').value,
         tujuanTarik: document.getElementById('kelolaTujuanTarik').value,
-        nominal: document.getElementById('kelolaNominal').value,
+        nominal: moneyValue('kelolaNominal'),
         catatan: document.getElementById('kelolaCatatan').value
       };
       callApiPost('manageCapitalAndProfit', payload, res => {
         showToast(res.message);
-        document.getElementById('kelolaNominal').value = '';
+        document.getElementById('kelolaNominal').value = ''; 
         document.getElementById('kelolaCatatan').value = '';
         loadData();
       });
@@ -593,10 +608,9 @@
 
     function handleDailyClosing(e) {
       e.preventDefault();
-      const payload = {
-        totalModalAsli: document.getElementById('tutupModalAsli').value,
-        catatan: document.getElementById('tutupCatatan').value
-      };
+      const saldoAsliPerDompet = {};
+      document.querySelectorAll('.tutup-saldo-asli').forEach(el => saldoAsliPerDompet[el.dataset.wallet] = el.value.trim() ? parseMoney(el.value) : null);
+      const payload = { saldoAsliPerDompet, catatan: document.getElementById('tutupCatatan').value };
       callApiPost('saveDailyClosing', payload, res => {
         showToast(res.message);
         document.getElementById('tutupCatatan').value = '';
@@ -609,9 +623,9 @@
       const payload = {
         dompetSumber: document.getElementById('mutSumber').value,
         dompetTujuan: document.getElementById('mutTujuan').value,
-        nominal: document.getElementById('mutNominal').value,
-        biayaAdmin: document.getElementById('mutAdmin').value,
-        biayaPotonganTujuan: document.getElementById('mutPotonganTujuan').value,
+        nominal: moneyValue('mutNominal'),
+        biayaAdmin: moneyValue('mutAdmin'),
+        biayaPotonganTujuan: moneyValue('mutPotonganTujuan'),
         catatan: document.getElementById('mutCatatan').value
       };
       callApiPost('transferBalance', payload, res => {
